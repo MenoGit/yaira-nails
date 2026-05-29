@@ -4,6 +4,7 @@
    ========================================================== */
 
 :root {
+  color-scheme: light;
   --bg: #f5ebe5;
   --bg-warm: #efe1d8;
   --ink: #1a0e12;
@@ -34,6 +35,9 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  /* Belt-and-suspenders light-mode lock so Firefox/Zen with OS dark mode
+     doesn't auto-darken the root canvas, form controls, or scrollbars. */
+  color-scheme: light only;
   /* Explicit cream so anything bleeding past sections (or showing
      through gaps) lands on the same cream as the film band edges. */
   background-color: var(--cream);
@@ -1306,12 +1310,12 @@ body.lightbox-open a {
   background:
     repeating-linear-gradient(
       -45deg,
-      rgba(251, 246, 242, 0.18),
-      rgba(251, 246, 242, 0.18) 8px,
+      rgba(251, 246, 242, 0.08),
+      rgba(251, 246, 242, 0.08) 8px,
       transparent 8px,
       transparent 16px
     ),
-    rgba(0, 0, 0, 0.4) !important;
+    rgba(0, 0, 0, 0.5) !important;
   opacity: 1 !important;
 }
 /* Closed hours — strong diagonal stripes, no text. Day-header hours line
@@ -1329,35 +1333,6 @@ body.lightbox-open a {
     ),
     rgba(0, 0, 0, 0.3) !important;
   position: relative;
-}
-/* Sunday — fully closed, heavier stripes + rotated CLOSED label */
-.fc-day-sun.fc-timegrid-col {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(251, 246, 242, 0.08),
-      rgba(251, 246, 242, 0.08) 8px,
-      transparent 8px,
-      transparent 16px
-    ),
-    rgba(0, 0, 0, 0.5);
-  position: relative;
-}
-.fc-day-sun.fc-timegrid-col::before {
-  content: 'CLOSED';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-90deg);
-  transform-origin: center center;
-  font-family: 'Cormorant Garamond', serif;
-  font-style: italic;
-  font-size: 1.8rem;
-  letter-spacing: 0.4em;
-  color: rgba(251, 246, 242, 0.35);
-  pointer-events: none;
-  white-space: nowrap;
-  z-index: 2;
 }
 /* Two-line day header rendered by dayHeaderContent — day + weekday on top,
    working hours (or "Closed") on the line below */
@@ -1407,6 +1382,23 @@ body.lightbox-open a {
 }
 .legend-open { background: transparent; border: 1px solid rgba(251, 246, 242, 0.5); }
 .legend-booked { background: var(--rose); }
+.legend-dot.legend-closed {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(251, 246, 242, 0.45),
+      rgba(251, 246, 242, 0.45) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    rgba(0, 0, 0, 0.6);
+  margin-right: 8px;
+  display: block;
+  vertical-align: middle;
+}
 
 /* --- CTA stack (right) ---
    Outlined zone (not filled) — buttons float against the dark page
@@ -1483,7 +1475,7 @@ body.lightbox-open a {
   font-family: 'Cormorant Garamond', serif;
   font-style: italic;
   font-size: 0.95rem;
-  color: rgba(251, 246, 242, 0.65);
+  color: #fbf6f2;
   position: relative;
   z-index: 1;
 }
@@ -1775,4 +1767,71 @@ body.lightbox-open a {
     width: clamp(110px, 22vw, 180px);
     bottom: 4rem;
   }
+}
+
+/* Hide redundant time labels in the booking calendar */
+/* Keep the striped closed blocks + day-of-week headers; suppress only the overlapping text labels. */
+.fc-day-header-hours { display: none; }
+.fc-bg-event::before,
+.fc-bg-event::after { content: none; }
+/* Booked events: show start time centered inside the rose block */
+.fc-bg-event:not(.yaira-closed-block) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.fc-bg-event:not(.yaira-closed-block)::after {
+  content: attr(data-start);
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(251, 246, 242, 0.92);
+  font-family: 'Cormorant Garamond', serif;
+  line-height: 1;
+  display: block;
+}
+/* Dynamic weekly hours: one day per line inside the meta-list item */
+.weekly-hours span {
+  display: block;
+  line-height: 1.55;
+}
+/* 2-column layout for the weekly hours grid */
+.weekly-hours-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 18px;
+  row-gap: 6px;
+}
+.book-cal-intro {
+  margin: 6px 0 22px 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(251, 246, 242, 0.75);
+  letter-spacing: 0.01em;
+}
+/* Align the Reach Out box top with the calendar box top */
+/* (compensates for the "This week's availability" label that pushes the calendar frame down) */
+.book-cta {
+  margin-top: 38px;
+}
+/* Calendar footer: legend on the left, details on the right */
+.book-cal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.book-cal-details {
+  margin: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: rgba(251, 246, 242, 0.85);
+  line-height: 1.5;
+  letter-spacing: 0.01em;
 }

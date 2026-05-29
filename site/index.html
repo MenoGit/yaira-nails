@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Light-only site. Without this, Firefox/Zen (and extensions like
+       Dark Reader) auto-darken the page when the OS is in dark mode. -->
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#fbf6f2" />
   <title>Yaira's Nail Creations — Luxury Nail Art</title>
   <meta name="description" content="Yaira Soto — bespoke nail art and luxury manicures. Acrylic, gel, chrome, hand-painted designs. Book your appointment today." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -445,16 +449,27 @@
           <div class="book-cal-frame">
             <div id="yaira-calendar"></div>
           </div>
-          <p class="book-cal-legend">
-            <span><span class="legend-dot legend-open"></span>Open</span>
-            <span><span class="legend-dot legend-booked"></span>Booked</span>
-          </p>
+          <div class="book-cal-footer">
+            <p class="book-cal-legend">
+              <span><span class="legend-dot legend-open"></span>Open</span>
+              <span><span class="legend-dot legend-booked"></span>Booked</span>
+              <span><span class="legend-dot legend-closed"></span>Closed</span>
+            </p>
+            <p class="book-cal-details">
+              <span>Vancouver, WA</span>
+              <span> · </span>
+              <span>Bilingual EN / ES</span>
+              <span> · </span>
+              <span>Appointment only</span>
+            </p>
+          </div>
         </div>
 
         <!-- RIGHT: CTA stack -->
         <div class="book-cta reveal">
           <p class="book-cta-eyebrow">Reach out</p>
           <h3 class="book-cta-title">Two ways to reserve.</h3>
+          <p class="book-cal-intro">Found a slot that works? DM or text to lock it in.</p>
 
           <a href="https://instagram.com/yairas.nailcreations" target="_blank" rel="noopener" class="book-btn book-btn-primary">
             <span>DM on Instagram</span>
@@ -467,10 +482,7 @@
           </a>
 
           <ul class="book-meta">
-            <li>Tuesday – Saturday</li>
-            <li>Vancouver, WA</li>
-            <li>Bilingual EN / ES</li>
-            <li>Appointment only</li>
+            <li id="weekly-hours" class="weekly-hours" aria-label="Weekly hours"></li>
           </ul>
         </div>
       </div>

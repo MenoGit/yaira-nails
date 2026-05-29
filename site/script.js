@@ -484,6 +484,75 @@ document.addEventListener('DOMContentLoaded', () => {
     // FullCalendar should already be defined here. Bail safely if not.
     if (typeof FullCalendar === 'undefined') return;
 
+    function renderWeeklyHours(calendar) {
+      const container = document.getElementById('weekly-hours');
+      if (!container) return;
+      const GRID_START = 8;
+      const GRID_END = 20;
+      const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      const fmtHour = (h) => {
+        const hour = Math.floor(h);
+        const min = Math.round((h - hour) * 60);
+        let display, suffix;
+        if (hour === 0) { display = 12; suffix = 'a'; }
+        else if (hour < 12) { display = hour; suffix = 'a'; }
+        else if (hour === 12) { display = 12; suffix = 'p'; }
+        else { display = hour - 12; suffix = 'p'; }
+        return min === 0 ? `${display}${suffix}` : `${display}:${String(min).padStart(2, '0')}${suffix}`;
+      };
+
+      const view = calendar.view;
+      const weekStart = new Date(view.activeStart);
+      const lines = [];
+
+      for (let i = 0; i < 7; i++) {
+        const day = new Date(weekStart);
+        day.setDate(weekStart.getDate() + i);
+        const dayStart = new Date(day); dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(day); dayEnd.setHours(23, 59, 59, 999);
+
+        const closed = calendar.getEvents().filter(e => {
+          if ((e.title || '').trim().toLowerCase() !== 'closed') return false;
+          if (!e.start) return false;
+          const end = e.end || e.start;
+          return e.start < dayEnd && end > dayStart;
+        });
+
+        const label = dayLabels[day.getDay()];
+
+        if (closed.length === 0) {
+          lines.push(`${label} ${fmtHour(GRID_START)}–${fmtHour(GRID_END)}`);
+          continue;
+        }
+
+        const ranges = closed.map(e => {
+          const s = e.start;
+          const en = e.end || e.start;
+          const sH = s < dayStart ? GRID_START : s.getHours() + s.getMinutes() / 60;
+          const eH = en > dayEnd ? GRID_END : en.getHours() + en.getMinutes() / 60;
+          return { start: Math.max(sH, GRID_START), end: Math.min(eH, GRID_END) };
+        }).filter(r => r.start < r.end);
+
+        if (ranges.length === 0) {
+          lines.push(`${label} ${fmtHour(GRID_START)}–${fmtHour(GRID_END)}`);
+          continue;
+        }
+
+        const earliest = Math.min(...ranges.map(r => r.start));
+        const latest = Math.max(...ranges.map(r => r.end));
+        const closesEarly = earliest <= GRID_START + 0.001;
+        const closesLate = latest >= GRID_END - 0.001;
+
+        if (closesEarly && closesLate) lines.push(`${label} closed`);
+        else if (closesEarly) lines.push(`${label} ${fmtHour(latest)}–${fmtHour(GRID_END)}`);
+        else if (closesLate) lines.push(`${label} ${fmtHour(GRID_START)}–${fmtHour(earliest)}`);
+        else lines.push(`${label} ${fmtHour(GRID_START)}–${fmtHour(earliest)}, ${fmtHour(latest)}–${fmtHour(GRID_END)}`);
+      }
+
+      container.innerHTML = '<p class="book-cta-eyebrow weekly-hours-eyebrow">Hours</p><div class="weekly-hours-grid">' + lines.map(l => `<span>${l}</span>`).join('') + '</div>';
+    }
+
     const calendar = new FullCalendar.Calendar(calEl, {
       initialView: 'timeGridWeek',
       // PLACEHOLDER — generate at console.cloud.google.com:
@@ -491,30 +560,32 @@ document.addEventListener('DOMContentLoaded', () => {
       //   3. Credentials → Create API key
       //   4. Restrict it: HTTP referrer (your domain) + Calendar API only
       // A restricted client-side key is safe to commit; an unrestricted one is not.
-      googleCalendarApiKey: 'YOUR_API_KEY_HERE',
+      googleCalendarApiKey: 'AIzaSyDpmYnOBP6ACcZanpxeBl4tbQWVlmgV07k',
       eventSources: [
         // Google Calendar feed — Yaira's actual bookings (rose-tinted blocks)
         {
-          googleCalendarId: '4dc00cf75d57eb30f54fceaee87d4f56a1befc9e79e3b34b62552fa5c8e6c614@group.calendar.google.com',
-          googleCalendarApiKey: 'YOUR_API_KEY_HERE',
+          googleCalendarId: 'a915637642f18ceb95cf1479f0671bc31a5c096517cbb73b8940e09a3b64f349@group.calendar.google.com',
+          googleCalendarApiKey: 'AIzaSyDpmYnOBP6ACcZanpxeBl4tbQWVlmgV07k',
           display: 'background',
           color: 'rgba(193, 66, 103, 0.45)',
         },
-        // Static closed-time blocks — render visible striped pattern on
-        // weekday partial-closed hours. Sunday is handled by the column-level
-        // .fc-day-sun rule in CSS and so is intentionally omitted here.
-        {
-          events: [
-            { daysOfWeek: [1], startTime: '08:00', endTime: '10:30', display: 'background', classNames: ['yaira-closed-block'] }, // Mon morning
-            { daysOfWeek: [2], startTime: '08:00', endTime: '12:40', display: 'background', classNames: ['yaira-closed-block'] }, // Tue morning
-            { daysOfWeek: [3], startTime: '08:00', endTime: '10:30', display: 'background', classNames: ['yaira-closed-block'] }, // Wed morning
-            { daysOfWeek: [4], startTime: '08:00', endTime: '12:40', display: 'background', classNames: ['yaira-closed-block'] }, // Thu morning
-            { daysOfWeek: [6], startTime: '11:00', endTime: '21:00', display: 'background', classNames: ['yaira-closed-block'] }, // Sat after 11am
-            { daysOfWeek: [1, 2, 3, 4, 5], startTime: '20:00', endTime: '21:00', display: 'background', classNames: ['yaira-closed-block'] }, // Mon-Fri evening
-          ],
-        },
       ],
       eventDidMount: function (info) {
+        const title = (info.event.title || '').trim().toLowerCase();
+        if (title === 'closed') {
+          info.el.classList.add('yaira-closed-block');
+        }
+        if (title !== 'closed' && info.event.start) {
+          const fmt = (date) => {
+            const h = date.getHours();
+            const m = date.getMinutes();
+            const hour12 = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+            const minStr = m.toString().padStart(2, '0');
+            return `${hour12}:${minStr}`;
+          };
+          const text = info.event.end ? `${fmt(info.event.start)} – ${fmt(info.event.end)}` : fmt(info.event.start);
+          info.el.setAttribute('data-start', text);
+        }
         if (info.event.start && info.event.end) {
           const fmt = { hour: 'numeric', minute: '2-digit', hour12: true };
           const start = info.event.start.toLocaleTimeString('en-US', fmt).replace(' ', '');
@@ -530,15 +601,6 @@ document.addEventListener('DOMContentLoaded', () => {
       height: 540,
       slotMinTime: '08:00:00',
       slotMaxTime: '21:00:00',
-      businessHours: [
-        { daysOfWeek: [1], startTime: '10:30', endTime: '21:00' }, // Monday
-        { daysOfWeek: [2], startTime: '12:40', endTime: '21:00' }, // Tuesday
-        { daysOfWeek: [3], startTime: '10:30', endTime: '21:00' }, // Wednesday
-        { daysOfWeek: [4], startTime: '12:40', endTime: '21:00' }, // Thursday
-        { daysOfWeek: [5], startTime: '08:00', endTime: '21:00' }, // Friday
-        { daysOfWeek: [6], startTime: '08:00', endTime: '11:00' }, // Saturday
-        // Sunday (0) — omitted = fully closed
-      ],
       allDaySlot: false,
       nowIndicator: true,
       firstDay: 1,
@@ -574,6 +636,8 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     });
     calendar.render();
+    calendar.on('eventsSet', () => renderWeeklyHours(calendar));
+    calendar.on('datesSet', () => renderWeeklyHours(calendar));
   })();
 
 });
